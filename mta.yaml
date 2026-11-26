@@ -1,0 +1,97 @@
+_schema-version: 3.3.0
+ID: global-commerce-oms
+version: 1.0.0
+description: "Global Commerce Order Management: multi-country, multi-currency order-to-cash"
+parameters:
+  enable-parallel-deployments: true
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - tar -xzf project-files.tar.gz --skip-old-files
+        - npm ci
+        - sh scripts/build-cf.sh
+modules:
+  # CAP service: storefront, back office, catalog, fulfillment and analytics APIs.
+  # Stateless, so it scales horizontally; see mtaext/prod.mtaext for production sizing.
+  - name: global-commerce-oms-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      instances: 2
+      memory: 512M
+      disk-quota: 1024M
+      buildpack: nodejs_buildpack
+      health-check-type: http
+      health-check-http-endpoint: /health
+    build-parameters:
+      builder: npm-ci
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    requires:
+      - name: global-commerce-oms-auth
+      - name: global-commerce-oms-db
+
+  # Deploys tables, views and reference data into the HDI container.
+  - name: global-commerce-oms-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 256M
+    requires:
+      - name: global-commerce-oms-db
+
+  # Entry point for users: login via XSUAA, then routes to the service.
+  - name: global-commerce-oms
+    type: approuter.nodejs
+    path: .deploy/app-router
+    parameters:
+      instances: 2
+      memory: 256M
+      disk-quota: 256M
+      keep-existing-routes: true
+    properties:
+      SESSION_TIMEOUT: 30
+      INCOMING_CONNECTION_TIMEOUT: 120000
+    requires:
+      - name: srv-api
+        group: destinations
+        properties:
+          name: srv-api
+          url: ~{srv-url}
+          forwardAuthToken: true
+          timeout: 60000
+      - name: global-commerce-oms-auth
+    provides:
+      - name: app-api
+        properties:
+          app-protocol: ${protocol}
+          app-uri: ${default-uri}
+
+resources:
+  - name: global-commerce-oms-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+      config:
+        xsappname: global-commerce-oms-${org}-${space}
+        tenant-mode: dedicated
+        oauth2-configuration:
+          credential-types:
+            - "binding-secret"
+            - "x509"
+          redirect-uris:
+            - https://*~{app-api/app-uri}/**
+    requires:
+      - name: app-api
+
+  - name: global-commerce-oms-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared

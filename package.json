@@ -1,0 +1,71 @@
+{
+  "name": "global-commerce-oms",
+  "version": "1.0.0",
+  "description": "Global Commerce Order Management: multi-country, multi-currency order-to-cash on SAP BTP",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "build": "cds build --production",
+    "test": "node --test",
+    "test:unit": "node --test test/unit/*.test.js",
+    "test:integration": "node --test test/integration/*.test.js",
+    "build:mta": "mbt build"
+  },
+  "dependencies": {
+    "@cap-js/hana": "^2.8.3",
+    "@sap/cds": "^9.9.4",
+    "@sap/xssec": "^4",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "^2.4.3",
+    "@sap/cds-dk": "^9.9.8",
+    "better-sqlite3": "12.9.0",
+    "mbt": "^1.2.53"
+  },
+  "engines": {
+    "node": "^22"
+  },
+  "cds": {
+    "requires": {
+      "[production]": {
+        "auth": "xsuaa",
+        "db": "hana"
+      }
+    },
+    "query": {
+      "limit": {
+        "default": 50,
+        "max": 1000
+      }
+    },
+    "build": {
+      "tasks": [
+        {
+          "for": "hana",
+          "src": "db",
+          "options": {
+            "model": [
+              "db",
+              "srv",
+              "app"
+            ]
+          }
+        },
+        {
+          "for": "nodejs",
+          "src": "srv",
+          "options": {
+            "model": [
+              "db",
+              "srv",
+              "app"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "scopes": [
+    { "name": "$XSAPPNAME.Customer", "description": "Shop customer: own orders, returns and profile" },
+    { "name": "$XSAPPNAME.OrderAgent", "description": "Customer service agent for one sales region" },
+    { "name": "$XSAPPNAME.OrderManager", "description": "Customer service manager for all regions" },
+    { "name": "$XSAPPNAME.CatalogManager", "description": "Maintains products, prices, promotions, tax and FX" },
+    { "name": "$XSAPPNAME.WarehouseClerk", "description": "Ships parcels and adjusts stock of one warehouse" },
+    { "name": "$XSAPPNAME.Analyst", "description": "Reads sales reporting" }
+  ],
+  "attributes": [
+    { "name": "CustomerID", "description": "ID of the customer record the user belongs to", "valueType": "string" },
+    { "name": "Region", "description": "Sales region the agent works for (EMEA, AMER, APAC)", "valueType": "string" },
+    { "name": "Warehouse", "description": "Warehouse code the clerk works in (e.g. FRA1)", "valueType": "string" }
+  ],
+  "role-templates": [
+    {
+      "name": "Customer",
+      "description": "Shop customer",
+      "scope-references": ["$XSAPPNAME.Customer"],
+      "attribute-references": ["CustomerID"]
+    },
+    {
+      "name": "OrderAgent",
+      "description": "Customer service agent (regional)",
+      "scope-references": ["$XSAPPNAME.OrderAgent"],
+      "attribute-references": ["Region"]
+    },
+    {
+      "name": "OrderManager",
+      "description": "Customer service manager (global)",
+      "scope-references": ["$XSAPPNAME.OrderManager", "$XSAPPNAME.Analyst"]
+    },
+    {
+      "name": "CatalogManager",
+      "description": "Catalog and pricing",
+      "scope-references": ["$XSAPPNAME.CatalogManager"]
+    },
+    {
+      "name": "WarehouseClerk",
+      "description": "Warehouse operations (per warehouse)",
+      "scope-references": ["$XSAPPNAME.WarehouseClerk"],
+      "attribute-references": ["Warehouse"]
+    },
+    {
+      "name": "Analyst",
+      "description": "Sales reporting",
+      "scope-references": ["$XSAPPNAME.Analyst"]
+    }
+  ],
+  "role-collections": [
+    { "name": "GCO_OrderManager", "description": "Global Commerce: customer service manager", "role-template-references": ["$XSAPPNAME.OrderManager"] },
+    { "name": "GCO_CatalogManager", "description": "Global Commerce: catalog and pricing", "role-template-references": ["$XSAPPNAME.CatalogManager"] },
+    { "name": "GCO_Analyst", "description": "Global Commerce: sales reporting", "role-template-references": ["$XSAPPNAME.Analyst"] }
+  ]
+}
